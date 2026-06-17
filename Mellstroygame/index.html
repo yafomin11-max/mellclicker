@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mellstroy Clicker Proсть</title>
+<style>
+body { background: #1a1a1a; color: white; text-align: center; font-family: sans-serif; margin: 0; padding-bottom: 90px; user-select: none; -webkit-user-select: none; }
+.stats-box { font-size: 15px; padding: 10px; background: #222; border-bottom: 2px solid #ff4500; position: -webkit-sticky; position: sticky; top: 0; z-index: 100; }
+.tab-content { display: none; overflow-y: auto; height: calc(100vh - 160px); -webkit-overflow-scrolling: touch; }
+.active { display: block; }
+
+/* Иконки ресурсов */
+.res-icon { width: 16px; height: 16px; vertical-align: middle; margin-left: 2px; margin-right: 5px; }
+
+/* Главная тапательность и орбитальность вещей */
+#game-container { position: relative; width: 300px; height: 300px; margin: 30px auto; display: flex; justify-content: center; align-items: center; }
+#clicker { width: 160px; height: 160px; cursor: pointer; border-radius: 20px; transition: 0.1s; -webkit-tap-highlight-color: transparent; z-index: 10; position: absolute; }
+#clicker:active { transform: scale(0.9); }
+#minions { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+.small-mell { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #ff4500; position: absolute; background: #222; object-fit: cover; }
+
+/* Стили элементов списков */
+.card, .case-card, .skin-card { background: #2d2d2d; margin: 10px; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+.item-img { width: 50px; height: 50px; border-radius: 6px; object-fit: cover; margin-right: 10px; }
+.btn-action { padding: 8px 12px; font-size: 12px; cursor: pointer; background: #ff4500; border: none; color: white; border-radius: 6px; font-weight: bold; }
+.btn-action:disabled { background: #555; color: #aaa; cursor: not-allowed; }
+
+/* Навигационность */
+.menu-bar { position: fixed; bottom: 0; width: 100%; display: flex; background: #000; z-index: 1000; overflow-x: auto; }
+.menu-btn { flex: 1; padding: 12px 2px; border: none; background: #222; color: white; cursor: pointer; font-size: 10px; min-width: 65px; text-transform: uppercase; }
+.menu-btn.active-btn { background: #ff4500; font-weight: bold; }
+.leader-item { display: flex; justify-content: space-between; padding: 10px; background: #252525; margin: 5px; border-radius: 5px; font-size: 14px; }
+.drop-alert { background: #222; border: 2px solid #ff4500; padding: 10px; margin: 10px; border-radius: 8px; display: none; font-size: 14px; text-align: center; }
+
+/* Прыгательность */
+#jumpCanvas { background: #333; border: 2px solid #555; display: block; margin: 10px auto; box-shadow: 0 0 15px black; }
+</style>
+</head>
+<body>
+
+<div id="startScreen" style="padding-top: 40vh;">
+<button onclick="startGame()" style="padding: 20px 40px; font-size: 24px; background:#ff4500; color:white; border:none; border-radius:10px; cursor:pointer; font-weight: bold;">ИГРАТЬНОСТЬ</button>
+</div>
+
+<div id="gameScreen" style="display:none;">
+<div class="stats-box">
+Локационность: <span id="locText">Муриность</span><br>
+Сливность: <span id="score">0</span><img src="sliv_icon.png" class="res-icon"> | Доход: <span id="pph">0</span>/ч<br>
+Чекушки: <span id="chekuhi">0</span><img src="chekhushka.png" class="res-icon"> | Перерождений: <span id="rebirths">0</span><br>
+Ачивочность: <span id="achiList">Нетусть</span>
+</div>
+
+<div id="tab-tap" class="tab-content active">
+<div style="margin-top: 15px;">
+<button class="btn-action" onclick="activateStream()" style="background: #228B22; width: 140px;">Стримовость (x5)</button>
+</div>
+<div id="game-container">
+<div id="minions"></div>
+<img id="clicker" src="mellstroy.png" onclick="clicked(event)">
+</div>
+<p style="font-size:11px; color:#aaa; margin-top:5px;">Вращаемость вещей отображает вашу мощность!</p>
+</div>
+
+<div id="tab-inventory" class="tab-content">
+<h3>Складовость вещей</h3>
+<div id="inventory-list"></div>
+</div>
+
+<div id="tab-cases" class="tab-content">
+<h3>Кейсовость сезонов</h3>
+<div id="drop-notification" class="drop-alert"></div>
+<div id="cases-list"></div>
+</div>
+
+<div id="tab-skins" class="tab-content">
+<h3>Скиновость Меллстроя</h3>
+<div id="skins-list"></div>
+</div>
+
+<div id="tab-jump" class="tab-content">
+<h3>Хрущевность-Прыгательность</h3>
+<div style="margin-bottom: 5px; font-size:13px;">
+<i>Наклоняй телефон влево/вправо для управления!</i>
+</div>
+<div style="margin-bottom: 10px;">
+<button class="btn-action" onclick="startJumpGame()">Стартоватьность</button>
+<span style="margin-left:10px;">Счет: <span id="jumpScore">0</span></span>
+</div>
+<canvas id="jumpCanvas" width="320" height="360"></canvas>
+</div>
+
+<div id="tab-leaders" class="tab-content">
+<h3>Табличность лидеров</h3>
+<div id="leaders-list"></div>
+</div>
+
+<div id="tab-rebirth" class="tab-content">
+<h3>Перерожденность</h3>
+<p>Для перехода на следующую локационность нужно накопить 7000 сливность!</p>
+<p>Текущая локационность: <b id="currentLocName">Муриность</b></p>
+<button id="rebirthBtn" class="btn-action" onclick="doRebirth()">Переродитьсяность!</button>
+</div>
+
+<div class="menu-bar">
+<button class="menu-btn active-btn" id="btn-tab-tap" onclick="showTab('tab-tap')">ТАП</button>
+<button class="menu-btn" id="btn-tab-inventory" onclick="showTab('tab-inventory')">СКЛАД</button>
+<button class="menu-btn" id="btn-tab-cases" onclick="showTab('tab-cases')">КЕЙСЫ</button>
+<button class="menu-btn" id="btn-tab-skins" onclick="showTab('tab-skins')">СКИНЫ</button>
+<button class="menu-btn" id="btn-tab-jump" onclick="showTab('tab-jump')">ИГРА</button>
+<button class="menu-btn" id="btn-tab-leaders" onclick="showTab('tab-leaders')">ЛИДЕРЫ</button>
+<button class="menu-btn" id="btn-tab-rebirth" onclick="showTab('tab-rebirth')">СБРОС</button>
+</div>
+</div>
+
+<script>
+var score = 0, pph = 0, rebirths = 0, currentLocIdx = 0, currentSkinIndex = 0;
+var chekhushki = 0; // Секретная бравл-валютаность
+var streamMode = false;
+var audio = null;
+var jumpMusic = null; // Фоновая музыка для хрущевки
+var ownedInventory = [];
+
+var sounds = ["sound1.mp3", "sound2.mp3", "sound3.mp3"];
+var skins = ["mellstroy.png", "mellstroy2.png", "mellstroy3.png"];
+var locations = ["Муриность", "Мытищевость", "Общаговость", "Село Молочное", "Армия"];
+var bgImages = ["bg_murino.png", "bg_mytishi.png", "bg_obshaga.png", "bg_molochnoe.png", "bg_armia.png"];
+
+var casesData = [
+{
+name: "Кейсовость Муриность", price: 150, loc: 0, img: "case_murino.png", isSecret: false,
+items: [
+{profit: 5, img: "m1.png"},
+{profit: 15, img: "m2.png"},
+{profit: 45, img: "m3.png"},
+{profit: 150, img: "m4.png"},
+{profit: 600, img: "m5.png"}
+ ]
+},
+{
+name: "Кейсовость Мытищевость", price: 600, loc: 1, img: "case_mytishi.png", isSecret: false,
+items: [
+{profit: 25, img: "my1.png"},
+{profit: 80, img: "my2.png"},
+{profit: 240, img: "my3.png"},
+{profit: 800, img: "my4.png"},
+{profit: 3500, img: "my5.png"}
+ ]
+},
+{
+name: "Кейсовость Общаговость", price: 2500, loc: 2, img: "case_obshaga.png", isSecret: false,
+items: [
+{profit: 120, img: "ob1.png"},
+{profit: 400, img: "ob2.png"},
+{profit: 1200, img: "ob3.png"},
+{profit: 5000, img: "ob4.png"},
+{profit: 20000, img: "ob5.png"}
+ ]
+},
+{
+name: "Кейсовость Село Молочное", price: 4000, loc: 3, img: "case_molochnoe.png", isSecret: false,
+items: [
+{profit: 200, img: "sm1.png"},
+{profit: 600, img: "sm2.png"},
+{profit: 1800, img: "sm3.png"},
+{profit: 6500, img: "sm4.png"},
+{profit: 22000, img: "sm5.png"}
+ ]
+},
+{
+name: "Кейсовость Армия", price: 5500, loc: 4, img: "case_armia.png", isSecret: false,
+items: [
+{profit: 500, img: "ar1.png"},
+{profit: 1600, img: "ar2.png"},
+{profit: 4800, img: "ar3.png"},
+{profit: 15000, img: "ar4.png"}
+ ]
+},
+{
+name: "Кейсовость Котость (Редкость!)", price: 15, loc: -1, img: "case_cat.png", isSecret: true, // Цена 15 чекушекность!
+items: [
+{profit: 60, img: "c1.png"},
+{profit: 200, img: "c2.png"},
+{profit: 700, img: "c3.png"},
+{profit: 3000, img: "c4.png"},
+{profit: 15000, img: "c5.png"}
+ ]
+}
+];
+
+var leaderboards = [
+{name: "МеллностьПро", score: 120000},
+{name: "БогатностьЛичность", score: 50000},
+{name: "ЧестностьТапер", score: 15000},
+{name: "Тыность (Текущность)", score: 0}
+];
+
+function initAudioSafe() {
+if (!audio) { try { audio = new Audio(); } catch(e){} }
+}
+
+function initJumpMusicSafe() {
+if (!jumpMusic) {
+try {
+jumpMusic = new Audio("jump_bg.mp3");
+jumpMusic.loop = true;
+} catch(e){}
+}
+}
+
+function startGame() {
+document.getElementById('startScreen').style.display = 'none';
+document.getElementById('gameScreen').style.display = 'block';
+initAudioSafe();
+initJumpMusicSafe();
+renderOrbitMinions();
+}
+
+function showTab(id) {
+var tabs = document.querySelectorAll('.tab-content');
+for(var i=0; i<tabs.length; i++) { tabs[i].style.display = 'none'; }
+var btns = document.querySelectorAll('.menu-btn');
+for(var j=0; j<btns.length; j++) { btns[j].classList.remove('active-btn'); }
+
+document.getElementById(id).style.display = 'block';
+document.getElementById('btn-' + id).classList.add('active-btn');
+
+initJumpMusicSafe();
+if(id === 'tab-jump') {
+if(jumpMusic) { try { jumpMusic.play().catch(function(e){}); } catch(e){} }
+} else {
+if(jumpMusic) { try { jumpMusic.pause(); } catch(e){} }
+stopJumpGame();
+}
+}
+
+function clicked(event) {
+if (navigator.vibrate) { try { navigator.vibrate(50); } catch(e){} }
+initAudioSafe();
+if (audio) {
+try {
+audio.src = sounds[Math.floor(Math.random() * sounds.length)];
+var p = audio.play();
+if(p && p.catch) { p.catch(function(e){}); }
+} catch(e){}
+}
+
+score += streamMode ? 5 : (1 + rebirths * 2 + currentSkinIndex * 3);
+updateUI();
+checkAchievements();
+saveGame();
+}
+
+function activateStream() {
+if (Math.floor(score) >= 200 && !streamMode) {
+score -= 200;
+streamMode = true;
+updateUI();
+setTimeout(function() { streamMode = false; }, 10000);
+} else if(!streamMode) {
+alert("Нехваточность маней (нужно 200 слив)!");
+}
+}
+
+function openCase(caseIdx) {
+var c = casesData[caseIdx];
+
+if(c.isSecret) {
+// Покупка за ЧЕКУШКИ
+if(chekhushki >= c.price) {
+chekhushki -= c.price;
+} else {
+alert("Нехваточность секретных чекушек! Прыгай в хрущевке, чтобы заработать их!");
+return;
+}
+} else {
+// Покупка за обычные СЛИВЫ
+if(Math.floor(score) >= c.price) {
+score -= c.price;
+} else {
+alert("Нехваточность сливность!");
+return;
+}
+}
+
+var rand = Math.random() * 100;
+var droppedItem;
+if (rand < 50) droppedItem = c.items[0];
+else if (rand < 80) droppedItem = c.items[1];
+else if (rand < 94) droppedItem = c.items[2];
+else if (rand < 99) droppedItem = c.items[3];
+else droppedItem = c.items[4];
+
+ownedInventory.push({img: droppedItem.img, profit: droppedItem.profit});
+recalcPPH();
+
+var notif = document.getElementById('drop-notification');
+notif.style.display = "block";
+notif.innerHTML = "<b>Выпаденость шмоткисть!</b><br><img src='" + droppedItem.img + "' style='width:45px; height:45px; border-radius:6px; vertical-align:middle; margin-top:5px; margin-right:10px;'> <span style='color:#ff4500; font-weight:bold;'>+" + droppedItem.profit + "/ч</span>";
+
+updateUI();
+renderInventory();
+renderOrbitMinions();
+saveGame();
+}
+
+function buySkin() {
+if (Math.floor(score) >= 50 && currentSkinIndex < skins.length - 1) {
+score -= 50; currentSkinIndex++;
+document.getElementById('clicker').src = skins[currentSkinIndex];
+updateUI();
+renderSkinsList();
+saveGame();
+} else if(currentSkinIndex >= skins.length - 1) {
+alert("Максимальность скинов достигнутость!");
+} else {
+alert("Нехваточность сливность (нужно 50)!");
+}
+}
+
+function selectSkin(idx) {
+if(idx <= currentSkinIndex) {
+document.getElementById('clicker').src = skins[idx];
+alert("Внешность успешно измененность!");
+}
+}
+
+function recalcPPH() {
+pph = 0;
+for(var i=0; i<ownedInventory.length; i++) { pph += ownedInventory[i].profit; }
+}
+
+function doRebirth() {
+if(Math.floor(score) >= 7000) {
+score = 0; pph = 0; ownedInventory = []; rebirths++;
+if(currentLocIdx < locations.length - 1) currentLocIdx++;
+alert("Перерожденность успешность! Локационность повышаемость!");
+updateUI();
+renderInventory();
+renderCases();
+renderOrbitMinions();
+saveGame();
+} else {
+alert("Нехваточность ресурсов (нужно 7000 слив)!");
+}
+}
+
+function checkAchievements() {
+var list = "";
+if (score >= 100) list += "💎";
+if (score >= 1000) list += "🔥";
+if (score >= 10000) list += "👑";
+document.getElementById('achiList').innerText = list || "Нетусть";
+}
+
+function renderInventory() {
+var list = document.getElementById('inventory-list');
+list.innerHTML = "";
+if(ownedInventory.length === 0) {
+list.innerHTML = "<p style='color:#aaa; padding:20px;'>Складовость пустасть!</p>";
+return;
+}
+for(var i=0; i<ownedInventory.length; i++) {
+var item = ownedInventory[i];
+list.innerHTML += "<div class='card'> <img src='" + item.img + "' class='item-img'> <div style='flex-grow:1; text-align:left;'> <small style='color:#ff4500; font-size:14px; font-weight:bold;'>Пассивность дохода: +" + item.profit + "/ч</small> </div> </div>";
+}
+}
+
+function renderCases() {
+var list = document.getElementById('cases-list');
+list.innerHTML = "";
+for(var i=0; i<casesData.length; i++) {
+var c = casesData[i];
+if(c.loc === currentLocIdx || c.loc === -1) {
+var currencyIcon = c.isSecret ? "chekhushka.png" : "sliv_icon.png";
+var valType = c.isSecret ? " чекушек" : " слив";
+list.innerHTML += "<div class='case-card'> <img src='" + c.img + "' class='item-img'> <div style='flex-grow:1; text-align:left;'><b>" + c.name + "</b></div> <button class='btn-action' onclick='openCase(" + i + ")'>Открыть: " + c.price + "<img src='" + currencyIcon + "' style='width:12px; height:12px; vertical-align:middle; margin-left:3px;'></button> </div>";
+}
+}
+}
+
+function renderSkinsList() {
+var list = document.getElementById('skins-list');
+list.innerHTML = "";
+for(var i=0; i<skins.length; i++) {
+var s = skins[i];
+var unlocked = i <= currentSkinIndex;
+var btnText = unlocked ? 'Надетьность' : (i === currentSkinIndex+1 ? 'Купитьность: 50' : 'Заблокированность');
+var clickAction = unlocked ? "selectSkin(" + i + ")" : "buySkin()";
+var isDisabled = (!unlocked && i > currentSkinIndex+1) ? 'disabled' : '';
+
+list.innerHTML += "<div class='skin-card'> <img src='" + s + "' class='item-img'> <div style='flex-grow:1; text-align:left;'><b>Скиновость №" + (i+1) + "</b></div> <button class='btn-action' onclick='" + clickAction + "' " + isDisabled + ">" + btnText + "</button> </div>";
+}
+}
+
+function renderOrbitMinions() {
+var container = document.getElementById('minions');
+if(!container) return;
+container.innerHTML = "";
+var count = Math.min(ownedInventory.length, 12);
+for(var i = 0; i < count; i++) {
+var item = ownedInventory[i];
+var imgEl = document.createElement('img');
+imgEl.src = item.img;
+imgEl.className = 'small-mell';
+container.appendChild(imgEl);
+}
+}
+
+function updateUI() {
+document.getElementById('score').innerText = Math.floor(score);
+document.getElementById('chekuhi').innerText = chekhushki;
+document.getElementById('pph').innerText = pph;
+document.getElementById('rebirths').innerText = rebirths;
+document.getElementById('locText').innerText = locations[currentLocIdx];
+document.getElementById('currentLocName').innerText = locations[currentLocIdx];
+document.getElementById('rebirthBtn').disabled = Math.floor(score) < 7000;
+
+// Динамическая смена фона под каждый сезон
+if(bgImages[currentLocIdx]) {
+document.body.style.backgroundImage = "url('" + bgImages[currentLocIdx] + "')";
+document.body.style.backgroundSize = "cover";
+document.body.style.backgroundPosition = "center";
+document.body.style.backgroundAttachment = "fixed";
+}
+
+var list = document.getElementById('leaders-list');
+if(list) {
+list.innerHTML = "";
+leaderboards[3].score = Math.floor(score);
+var sorted = leaderboards.slice().sort(function(a,b) { return b.score - a.score; });
+for(var i=0; i<sorted.length; i++) {
+list.innerHTML += "<div class='leader-item'><div>" + (i+1) + ". " + sorted[i].name + "</div><div>" + sorted[i].score + " сливность</div></div>";
+}
+}
+}
+
+function saveGame() {
+try {
+localStorage.setItem("mellSave", JSON.stringify({score: score, chekhushki: chekhushki, currentSkinIndex: currentSkinIndex, rebirths: rebirths, currentLocIdx: currentLocIdx, ownedInventory: ownedInventory}));
+} catch(e){}
+}
+
+window.onload = function() {
+try {
+var s = localStorage.getItem("mellSave");
+if(s) {
+var d = JSON.parse(s);
+score = d.score || 0;
+chekhushki = d.chekhushki || 0;
+currentSkinIndex = d.currentSkinIndex || 0;
+rebirths = d.rebirths || 0;
+currentLocIdx = d.currentLocIdx || 0;
+ownedInventory = d.ownedInventory || [];
+document.getElementById('clicker').src = skins[currentSkinIndex];
+}
+} catch(e){}
+
+recalcPPH();
+updateUI();
+renderInventory();
+renderCases();
+renderSkinsList();
+checkAchievements();
+
+var angleOffset = 0;
+setInterval(function() {
+angleOffset += 0.02;
+var items = document.querySelectorAll('.small-mell');
+var count = items.length;
+for(var i=0; i<count; i++) {
+var angle = i * (2 * Math.PI / count) + angleOffset;
+var radius = 110;
+items[i].style.left = (radius * Math.cos(angle) - 19) + "px";
+items[i].style.top = (radius * Math.sin(angle) - 19) + "px";
+}
+}, 30);
+};
+
+setInterval(function() {
+if (pph > 0) {
+score += pph / 3600;
+updateUI();
+checkAchievements();
+}
+}, 1000);
+
+/* ================= МИНИ-ИГРА ПРЫГАТЕЛЬНОСТЬ (СЕРАЯ ХРУЩЕВКА) ================= */
+var jumpId, player, platforms, gameScore, isJumpRunning = false;
+
+function handleDeviceTilt(event) {
+if (!isJumpRunning) return;
+if (event.gamma !== null) {
+player.vx = event.gamma * 0.22;
+}
+}
+
+function startJumpGame() {
+var canvas = document.getElementById('jumpCanvas');
+if(!canvas) return;
+var ctx = canvas.getContext('2d');
+if(!ctx) return;
+
+stopJumpGame();
+isJumpRunning = true;
+gameScore = 0;
+player = { x: 150, y: 240, w: 16, h: 16, vy: 0, vx: 0 };
+platforms = [];
+for(var i=0; i<6; i++) {
+platforms.push({ x: Math.random() * 260, y: i * 60 + 40, w: 50, h: 8 });
+}
+
+canvas.onclick = function(e) {
+var rect = canvas.getBoundingClientRect();
+var clickX = e.clientX - rect.left;
+if(clickX < canvas.width / 2) player.vx = -3.5;
+else player.vx = 3.5;
+};
+
+window.addEventListener('deviceorientation', handleDeviceTilt);
+
+loopJump(canvas, ctx);
+}
+
+function stopJumpGame() {
+cancelAnimationFrame(jumpId);
+isJumpRunning = false;
+window.removeEventListener('deviceorientation', handleDeviceTilt);
+}
+
+function loopJump(canvas, ctx) {
+if(!isJumpRunning || !canvas || !ctx) return;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle = '#444';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle = '#222';
+for(var y = 0; y < canvas.height; y += 45) {
+ctx.fillRect(20, y + 10, 25, 20);
+ctx.fillRect(80, y + 10, 25, 20);
+ctx.fillRect(210, y + 10, 25, 20);
+ctx.fillRect(270, y + 10, 25, 20);
+}
+
+player.vy += 0.16;
+player.x += player.vx;
+player.y += player.vy;
+
+if(player.x < 0) player.x = canvas.width;
+if(player.x > canvas.width) player.x = 0;
+
+ctx.fillStyle = '#777';
+for(var i=0; i<platforms.length; i++) {
+var p = platforms[i];
+ctx.fillRect(p.x, p.y, p.w, p.h);
+if(player.vy > 0 && player.x + player.w > p.x && player.x < p.x + p.w && player.y + player.h >= p.y && player.y + player.h <= p.y + p.h + 4) {
+player.vy = -6;
+if (navigator.vibrate) { try{navigator.vibrate(15);}catch(e){} }
+}
+}
+
+if(player.y < canvas.height / 2) {
+var diff = (canvas.height / 2) - player.y;
+player.y = canvas.height / 2;
+for(var j=0; j<platforms.length; j++) {
+var pf = platforms[j];
+pf.y += diff;
+if(pf.y > canvas.height) {
+pf.y = 0; pf.x = Math.random() * 260;
+gameScore += 5;
+score += (2 + rebirths);
+
+if(gameScore % 15 === 0) {
+chekhushki += 1;
+}
+
+document.getElementById('jumpScore').innerText = gameScore;
+updateUI();
+}
+}
+}
+
+ctx.fillStyle = '#ff4500';
+ctx.fillRect(player.x, player.y, player.w, player.h);
+
+if(player.y > canvas.height) {
+alert("Оконченность игрательности! Счет: " + gameScore + ". Прогресс сохранен!");
+stopJumpGame();
+updateUI();
+saveGame();
+return;
+}
+jumpId = requestAnimationFrame(function() { loopJump(canvas, ctx); });
+}
+</script>
+</body>
+</html>
